@@ -7,14 +7,13 @@ const {
   GatewayIntentBits,
   PermissionsBitField,
   ChannelType,
-  SlashCommandBuilder,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
 } = require('discord.js');
+const { NUKE_COMMAND_NAME } = require('./command');
 
 const TOKEN = process.env.DISCORD_TOKEN;
-const GUILD_ID = process.env.GUILD_ID || '';
 const ENV_WIPE_CHANNELS = (process.env.DELETE_CHANNELS ?? 'true') !== 'false';
 const ENV_WIPE_ROLES = (process.env.DELETE_ROLES ?? 'true') !== 'false';
 
@@ -31,38 +30,16 @@ if (!TOKEN) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const pending = new Map();
 
-const nukeCommand = new SlashCommandBuilder()
-  .setName('nuke')
-  .setDescription('Delete every channel and role. Creates nothing, pings nobody.')
-  .setDMPermission(false)
-  .addBooleanOption((option) =>
-    option.setName('channels').setDescription('Also delete every channel, including the one you run this in'),
-  )
-  .addBooleanOption((option) =>
-    option.setName('roles').setDescription('Also delete every role that can be deleted'),
-  );
-
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
-client.once(Events.ClientReady, async (readyClient) => {
+client.once(Events.ClientReady, (readyClient) => {
   console.log(`[ready] logged in as ${readyClient.user.tag}`);
-  try {
-    if (GUILD_ID) {
-      const guild = await readyClient.guilds.fetch(GUILD_ID);
-      await guild.commands.set([nukeCommand.toJSON()]);
-      console.log(`[ready] /nuke registered in ${guild.name} (${guild.id})`);
-    } else {
-      await readyClient.application.commands.set([nukeCommand.toJSON()]);
-      console.log('[ready] /nuke registered globally - it can take up to an hour to show up');
-    }
-  } catch (error) {
-    console.error('[ready] could not register /nuke:', error);
-  }
+  console.log(`[ready] waiting for /${NUKE_COMMAND_NAME} - deploy it with "npm run deploy" if it is missing`);
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
   try {
-    if (interaction.isChatInputCommand() && interaction.commandName === 'nuke') {
+    if (interaction.isChatInputCommand() && interaction.commandName === NUKE_COMMAND_NAME) {
       await handleNuke(interaction);
       return;
     }
@@ -300,4 +277,4 @@ if (process.env.PORT) {
       res.end('ok');
     })
     .listen(port, () => console.log(`[web] health endpoint on :${port}`));
-  }
+}
